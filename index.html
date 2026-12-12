@@ -1,0 +1,2163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ひらがな なぞり書き れんしゅう（オフライン対応）</title>
+    <style>
+        /* ==========================================
+           基本リセット・カラー変数（完全オフラインCSS）
+           ========================================== */
+        :root {
+            --bg-cream: #FFFBEB;
+            --bg-dot: #FDE68A;
+            --amber-50: #FFFBEB;
+            --amber-100: #FEF3C7;
+            --amber-200: #FDE68A;
+            --amber-300: #FCD34D;
+            --amber-400: #FBBF24;
+            --amber-500: #F59E0B;
+            --amber-700: #B45309;
+            --amber-800: #92400E;
+            --amber-900: #78350F;
+            --amber-950: #451A03;
+            --orange-100: #FFEDD5;
+            --orange-200: #FED7AA;
+            --orange-300: #FDBA74;
+            --orange-400: #FB923C;
+            --orange-500: #F97316;
+            --orange-600: #EA580C;
+            --orange-800: #9A3412;
+            --orange-900: #7C2D12;
+            --rose-50: #FFF1F2;
+            --rose-100: #FFE4E6;
+            --rose-300: #FDA4AF;
+            --rose-400: #FB7185;
+            --rose-500: #F43F5E;
+            --rose-600: #E11D48;
+            --rose-700: #BE123C;
+            --rose-800: #9F1239;
+            --emerald-400: #34D399;
+            --emerald-500: #10B981;
+            --emerald-600: #059669;
+            --emerald-700: #047857;
+            --sky-100: #E0F2FE;
+            --sky-200: #BAE6FD;
+            --sky-300: #7DD3FC;
+            --sky-800: #075985;
+            --gray-300: #D1D5DB;
+            --gray-400: #9CA3AF;
+            --gray-500: #6B7280;
+            --gray-800: #1F2937;
+            --white: #FFFFFF;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            /* 端末内蔵の丸ゴシック・やさしい日本語フォントを優先 */
+            font-family: 'Hiragino Maru Gothic ProN', 'BIZ UDGothic', 'Meiryo', 'Yu Gothic UI', 'Yu Gothic', sans-serif;
+            background-color: var(--bg-cream);
+            background-image: radial-gradient(var(--bg-dot) 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+            color: var(--amber-950);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            line-height: 1.4;
+        }
+
+        button {
+            font-family: inherit;
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: inherit;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* お手本ひらがな用の教科書体フォント（OS標準フォントを優先指定） */
+        .font-kyokasho {
+            font-family: 'UD デジタル 教科書体 N-R', 'UD Digi Kyokasho N-R', 'Klee', 'YuKyokasho', 'Hiragino Maru Gothic ProN', 'Yu Mincho', serif;
+        }
+
+        /* ぷっくりボタンアニメーション */
+        .btn-pop {
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, box-shadow 0.12s ease;
+        }
+        .btn-pop:active:not(:disabled) {
+            transform: translateY(3px) scale(0.97);
+        }
+
+        /* ==========================================
+           ヘッダー
+           ========================================== */
+        .app-header {
+            background: linear-gradient(90deg, var(--amber-400), var(--orange-400), var(--amber-400));
+            color: var(--white);
+            box-shadow: 0 4px 10px rgba(180, 83, 9, 0.15);
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+
+        .header-inner {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .header-title-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-icon {
+            font-size: 1.6rem;
+        }
+
+        .header-title {
+            font-size: 1.25rem;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-sound {
+            background: rgba(255, 255, 255, 0.25);
+            color: var(--white);
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            border: 2px solid rgba(255, 255, 255, 0.55);
+        }
+        .btn-sound:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        .sound-label {
+            display: none;
+        }
+
+        .btn-back {
+            background: var(--white);
+            color: var(--orange-600);
+            font-weight: 900;
+            padding: 6px 14px;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            border: 2px solid var(--orange-200);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+        }
+        .btn-back:hover {
+            background: var(--amber-50);
+        }
+
+        /* ==========================================
+           メインコンテナ
+           ========================================== */
+        .app-main {
+            flex: 1;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ==========================================
+           画面1: 文字選択画面
+           ========================================== */
+        .select-screen {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 24px;
+            padding: 16px;
+            box-shadow: 0 6px 16px rgba(180, 83, 9, 0.08);
+            border: 2px solid var(--amber-200);
+        }
+
+        .slot-card {
+            border: 4px solid var(--amber-300);
+            position: sticky;
+            top: 62px;
+            z-index: 20;
+            box-shadow: 0 8px 20px rgba(180, 83, 9, 0.12);
+        }
+
+        .slot-header {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .slot-heading {
+            font-size: 1.1rem;
+            font-weight: 900;
+            color: var(--amber-900);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .slot-subtext {
+            font-size: 0.8rem;
+            color: var(--amber-700);
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        .slot-count {
+            font-weight: 900;
+            color: var(--orange-600);
+            font-size: 1rem;
+        }
+
+        .slot-header-btns {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-random {
+            background: var(--sky-100);
+            color: var(--sky-800);
+            font-weight: 700;
+            padding: 8px 12px;
+            border-radius: 14px;
+            font-size: 0.8rem;
+            border: 2px solid var(--sky-300);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .btn-random:hover { background: var(--sky-200); }
+
+        .btn-clear-sel {
+            background: var(--rose-100);
+            color: var(--rose-700);
+            font-weight: 700;
+            padding: 8px 12px;
+            border-radius: 14px;
+            font-size: 0.8rem;
+            border: 2px solid var(--rose-300);
+        }
+        .btn-clear-sel:hover { background: #FECDD3; }
+
+        .slot-body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .selected-slots {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 8px;
+            width: 100%;
+        }
+
+        .slot-item {
+            aspect-ratio: 1 / 1;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .slot-item.filled {
+            background: var(--amber-50);
+            border: 3px solid var(--orange-400);
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: var(--orange-900);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+        }
+        .slot-item.filled:hover {
+            background: var(--rose-50);
+        }
+
+        .slot-remove-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            background: var(--rose-400);
+            color: var(--white);
+            font-size: 0.7rem;
+            width: 20px;
+            height: 20px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: sans-serif;
+            font-weight: 700;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        .slot-item.empty {
+            background: rgba(255, 251, 235, 0.6);
+            border: 2px dashed var(--amber-300);
+            color: var(--amber-300);
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: default;
+        }
+
+        .btn-start {
+            width: 100%;
+            background: linear-gradient(180deg, var(--emerald-400), var(--emerald-500));
+            color: var(--white);
+            font-weight: 900;
+            font-size: 1.15rem;
+            padding: 14px 24px;
+            border-radius: 16px;
+            border-bottom: 4px solid var(--emerald-700);
+            box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-start:hover:not(:disabled) {
+            background: linear-gradient(180deg, var(--emerald-500), var(--emerald-600));
+        }
+        .btn-start:disabled {
+            background: linear-gradient(180deg, var(--gray-300), var(--gray-400));
+            border-bottom-color: var(--gray-500);
+            box-shadow: none;
+        }
+
+        /* 行ごとのプリセット */
+        .section-heading {
+            font-size: 0.95rem;
+            font-weight: 900;
+            color: var(--amber-800);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .row-presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .btn-preset {
+            background: var(--amber-100);
+            color: var(--amber-900);
+            font-weight: 700;
+            padding: 7px 12px;
+            border-radius: 12px;
+            font-size: 0.82rem;
+            border: 2px solid var(--amber-300);
+        }
+        .btn-preset:hover {
+            background: var(--amber-200);
+        }
+
+        /* 五十音ボード */
+        .board-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            gap: 8px;
+        }
+
+        .mastered-badge {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--amber-700);
+            background: var(--amber-100);
+            padding: 4px 12px;
+            border-radius: 9999px;
+        }
+
+        .hiragana-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .hiragana-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .row-label {
+            width: 46px;
+            flex-shrink: 0;
+            font-size: 0.8rem;
+            font-weight: 900;
+            color: var(--amber-700);
+            background: var(--amber-50);
+            padding: 8px 4px;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid var(--amber-200);
+        }
+
+        .row-chars {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 6px;
+            flex: 1;
+        }
+
+        .char-btn {
+            position: relative;
+            font-size: 1.6rem;
+            font-weight: 700;
+            padding: 8px 4px;
+            border-radius: 16px;
+            border: 2px solid var(--amber-200);
+            background: var(--white);
+            color: var(--amber-950);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .char-btn:hover {
+            background: var(--amber-50);
+        }
+        .char-btn.selected {
+            background: var(--orange-400);
+            color: var(--white);
+            border-color: var(--orange-600);
+            box-shadow: 0 3px 8px rgba(234, 88, 12, 0.3);
+        }
+
+        .star-badge {
+            position: absolute;
+            top: -6px;
+            right: -5px;
+            font-size: 0.8rem;
+            filter: drop-shadow(0 1px 1px rgba(0,0,0,0.15));
+        }
+
+        /* ==========================================
+           画面2: なぞり書き練習画面
+           ========================================== */
+        .practice-screen {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            flex: 1;
+        }
+
+        .tabs-card {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 10px;
+            box-shadow: 0 4px 12px rgba(180, 83, 9, 0.08);
+            border: 2px solid var(--amber-200);
+        }
+
+        .practice-tabs {
+            display: grid;
+            gap: 8px;
+        }
+
+        .tab-btn {
+            position: relative;
+            padding: 8px 4px;
+            border-radius: 16px;
+            border: 2px solid var(--amber-200);
+            background: var(--amber-50);
+            color: var(--amber-900);
+            font-size: 1.65rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tab-btn:hover {
+            background: var(--amber-100);
+        }
+        .tab-btn.done {
+            background: var(--rose-50);
+            color: var(--rose-800);
+            border-color: var(--rose-300);
+        }
+        .tab-btn.current {
+            background: var(--orange-400);
+            color: var(--white);
+            border-color: var(--orange-600);
+            box-shadow: 0 4px 10px rgba(234, 88, 12, 0.25);
+            transform: scale(1.03);
+        }
+
+        .tab-badge {
+            position: absolute;
+            top: -8px;
+            right: -4px;
+            font-size: 0.95rem;
+        }
+
+        .practice-workspace {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            flex: 1;
+        }
+
+        .canvas-column {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .canvas-top-bar {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 0 4px;
+            gap: 6px;
+        }
+
+        .canvas-top-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .step-pill {
+            background: var(--orange-100);
+            color: var(--orange-800);
+            font-weight: 900;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            border: 1px solid var(--orange-300);
+        }
+
+        .btn-speak {
+            background: var(--sky-100);
+            color: var(--sky-800);
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            border: 1px solid var(--sky-300);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .btn-speak:hover { background: var(--sky-200); }
+
+        .btn-guide {
+            background: var(--amber-100);
+            color: var(--amber-900);
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            border: 1px solid var(--amber-300);
+        }
+        .btn-guide:hover { background: var(--amber-200); }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: var(--white);
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(180, 83, 9, 0.14);
+            border: 6px solid var(--amber-400);
+            overflow: hidden;
+        }
+
+        .drawing-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        .hanamaru-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hanamaru-svg {
+            width: 190px;
+            height: 190px;
+            filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.15));
+        }
+
+        .canvas-actions {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .btn-nav {
+            background: var(--white);
+            color: var(--amber-900);
+            font-weight: 900;
+            padding: 14px 16px;
+            border-radius: 16px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.06);
+            border: 2px solid var(--amber-300);
+            font-size: 0.95rem;
+        }
+        .btn-nav:hover:not(:disabled) { background: var(--amber-50); }
+        .btn-nav:disabled { opacity: 0.4; }
+
+        .btn-complete {
+            flex: 1;
+            background: linear-gradient(180deg, var(--rose-400), var(--rose-500));
+            color: var(--white);
+            font-weight: 900;
+            padding: 14px 16px;
+            border-radius: 16px;
+            border-bottom: 4px solid var(--rose-700);
+            box-shadow: 0 6px 14px rgba(244, 63, 94, 0.3);
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-complete:hover {
+            background: linear-gradient(180deg, var(--rose-500), var(--rose-600));
+        }
+
+        /* ツールパネル */
+        .tool-panel {
+            width: 100%;
+            max-width: 440px;
+            background: var(--white);
+            border-radius: 24px;
+            padding: 16px;
+            box-shadow: 0 6px 16px rgba(180, 83, 9, 0.08);
+            border: 2px solid var(--amber-200);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .edit-btns {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .btn-undo, .btn-clear-canvas {
+            font-weight: 700;
+            padding: 12px 10px;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            font-size: 0.85rem;
+        }
+
+        .btn-undo {
+            background: var(--amber-100);
+            color: var(--amber-900);
+            border: 2px solid var(--amber-300);
+        }
+        .btn-undo:hover { background: var(--amber-200); }
+
+        .btn-clear-canvas {
+            background: var(--rose-100);
+            color: var(--rose-800);
+            border: 2px solid var(--rose-300);
+        }
+        .btn-clear-canvas:hover { background: #FECDD3; }
+
+        .btn-emoji {
+            font-size: 1.25rem;
+        }
+
+        .tool-label {
+            font-size: 0.85rem;
+            font-weight: 900;
+            color: var(--amber-800);
+            margin-bottom: 8px;
+        }
+
+        .color-palette {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+        }
+
+        .color-btn {
+            height: 40px;
+            border-radius: 12px;
+            border: 2px solid var(--white);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--white);
+            font-weight: 900;
+            font-size: 0.9rem;
+        }
+        .color-btn.selected {
+            border-color: var(--amber-900);
+            transform: scale(1.06);
+            box-shadow: 0 0 0 3px var(--amber-300);
+        }
+
+        .size-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .pen-size-btn {
+            padding: 8px 4px;
+            border-radius: 12px;
+            border: 2px solid var(--amber-200);
+            background: var(--amber-50);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .pen-size-btn.selected {
+            border-color: var(--orange-500);
+            background: var(--orange-100);
+            box-shadow: 0 0 0 2px var(--orange-300);
+        }
+
+        .dot-sm { width: 10px; height: 10px; border-radius: 50%; background: var(--gray-800); }
+        .dot-md { width: 16px; height: 16px; border-radius: 50%; background: var(--gray-800); }
+        .dot-lg { width: 22px; height: 22px; border-radius: 50%; background: var(--gray-800); }
+
+        .advice-box {
+            background: var(--amber-50);
+            border-radius: 16px;
+            padding: 12px;
+            border: 1px solid var(--amber-200);
+            font-size: 0.82rem;
+            color: var(--amber-800);
+            line-height: 1.5;
+        }
+
+        /* ==========================================
+           モーダル: ごほうび画面
+           ========================================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(0, 0, 0, 0.52);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-box {
+            background: var(--white);
+            border-radius: 32px;
+            max-width: 640px;
+            width: 100%;
+            padding: 24px 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+            border: 6px solid var(--amber-400);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+
+        .trophy-icon {
+            font-size: 3.2rem;
+            margin-bottom: 4px;
+            animation: bounceSlow 1.2s infinite;
+        }
+
+        .modal-title {
+            font-size: 1.6rem;
+            font-weight: 900;
+            color: var(--rose-500);
+            margin-bottom: 4px;
+        }
+
+        .modal-desc {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--amber-800);
+            margin-bottom: 16px;
+        }
+
+        .reward-gallery {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .reward-card {
+            background: var(--amber-50);
+            border-radius: 16px;
+            padding: 8px;
+            border: 2px solid var(--amber-300);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .reward-mini-canvas {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 10px;
+            border: 1px solid var(--amber-200);
+            background: var(--white);
+        }
+
+        .reward-char-label {
+            margin-top: 6px;
+            font-size: 0.9rem;
+            font-weight: 900;
+            color: var(--amber-900);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .modal-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .btn-retry {
+            flex: 1;
+            background: var(--amber-100);
+            color: var(--amber-900);
+            font-weight: 900;
+            padding: 14px 18px;
+            border-radius: 16px;
+            border: 2px solid var(--amber-300);
+            font-size: 1rem;
+        }
+        .btn-retry:hover { background: var(--amber-200); }
+
+        .btn-choose-new {
+            flex: 1;
+            background: linear-gradient(180deg, var(--emerald-400), var(--emerald-500));
+            color: var(--white);
+            font-weight: 900;
+            padding: 14px 18px;
+            border-radius: 16px;
+            border-bottom: 4px solid var(--emerald-700);
+            box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);
+            font-size: 1rem;
+        }
+        .btn-choose-new:hover {
+            background: linear-gradient(180deg, var(--emerald-500), var(--emerald-600));
+        }
+
+        /* ==========================================
+           トースト通知（alertの代替）
+           ========================================== */
+        .toast-msg {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 60;
+            background: var(--amber-900);
+            color: var(--white);
+            font-weight: 700;
+            padding: 12px 22px;
+            border-radius: 9999px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+        .toast-msg.show {
+            opacity: 1;
+        }
+
+        /* ==========================================
+           アニメーション
+           ========================================== */
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop-in {
+            animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes stampBounce {
+            0% { transform: scale(2.4) rotate(-18deg); opacity: 0; }
+            60% { transform: scale(0.92) rotate(5deg); opacity: 1; }
+            80% { transform: scale(1.05) rotate(-3deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .animate-stamp {
+            animation: stampBounce 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes bounceSlow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        @keyframes confettiFall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg); opacity: 0.3; }
+        }
+        .confetti-piece {
+            position: fixed;
+            top: -20px;
+            z-index: 70;
+            pointer-events: none;
+            border-radius: 3px;
+            animation: confettiFall linear forwards;
+        }
+
+        /* ==========================================
+           レスポンシブ調整（タブレット・PC）
+           ========================================== */
+        @media (min-width: 640px) {
+            .header-title { font-size: 1.5rem; }
+            .sound-label { display: inline; }
+            .app-main { padding: 20px; }
+            .card { padding: 20px; }
+            .slot-header { flex-direction: row; align-items: center; }
+            .slot-body { flex-direction: row; }
+            .selected-slots { flex: 1; gap: 12px; }
+            .slot-item.filled { font-size: 2rem; }
+            .btn-start { width: auto; font-size: 1.25rem; }
+            .row-label { width: 58px; font-size: 0.9rem; }
+            .row-chars { gap: 10px; }
+            .char-btn { font-size: 1.9rem; padding: 10px 4px; }
+            .tab-btn { font-size: 1.9rem; padding: 10px 4px; }
+            .reward-gallery { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+            .modal-actions { flex-direction: row; }
+        }
+
+        @media (min-width: 900px) {
+            .practice-workspace {
+                flex-direction: row;
+                align-items: flex-start;
+            }
+            .tool-panel {
+                width: 260px;
+                flex-shrink: 0;
+            }
+            .color-palette {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ヘッダー -->
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="header-title-group">
+                <span class="header-icon" aria-hidden="true">✏️</span>
+                <h1 class="header-title">ひらがな れんしゅう</h1>
+            </div>
+            <div class="header-actions">
+                <button id="soundToggleBtn" class="btn-pop btn-sound" title="おとの オン・オフ">
+                    <span id="soundIcon">🔊</span>
+                    <span class="sound-label" id="soundLabel">おと あり</span>
+                </button>
+                <button id="backToSelectBtn" class="hidden btn-pop btn-back">
+                    ← もじを えらぶ
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="app-main">
+
+        <!-- ==========================================
+             画面1: もじをえらぶ画面（5文字選択）
+             ========================================== -->
+        <section id="selectScreen" class="select-screen">
+            
+            <!-- 選んだ5文字のスロット表示エリア -->
+            <div class="card slot-card">
+                <div class="slot-header">
+                    <div>
+                        <h2 class="slot-heading">
+                            <span>🌟</span> れんしゅう する 5もじ を えらぼう！
+                        </h2>
+                        <p class="slot-subtext">
+                            したの ひょう から タップしてね（いま <span id="selectedCountText" class="slot-count">0</span> / 5 もじ）
+                        </p>
+                    </div>
+                    <div class="slot-header-btns">
+                        <button id="random5Btn" class="btn-pop btn-random">
+                            🎲 おまかせ5もじ
+                        </button>
+                        <button id="clearSelectionBtn" class="btn-pop btn-clear-sel">
+                            ぜんぶ けす
+                        </button>
+                    </div>
+                </div>
+
+                <div class="slot-body">
+                    <div id="selectedSlots" class="selected-slots"></div>
+                    <button id="startPracticeBtn" disabled class="btn-pop btn-start">
+                        <span>れんしゅう スタート！</span>
+                        <span>🚀</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 行ごとワンタップ選択（5文字セット） -->
+            <div class="card">
+                <h3 class="section-heading">
+                    <span>⚡</span> まとめて えらぶ（5もじ セット）
+                </h3>
+                <div id="rowPresets" class="row-presets"></div>
+            </div>
+
+            <!-- 1文字ずつ選べる五十音ボード -->
+            <div class="card">
+                <div class="board-header">
+                    <h3 class="section-heading" style="margin-bottom:0;">
+                        <span>🔤</span> 1もじ ずつ えらぶ
+                    </h3>
+                    <div class="mastered-badge">
+                        ⭐ できた もじ: <span id="masteredCount">0</span> / 46
+                    </div>
+                </div>
+                <div id="hiraganaGrid" class="hiragana-grid"></div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             画面2: なぞり書き練習画面
+             ========================================== -->
+        <section id="practiceScreen" class="hidden practice-screen">
+            
+            <!-- 上部：選んだ5文字の進捗タブ -->
+            <div class="tabs-card">
+                <div id="practiceTabs" class="practice-tabs"></div>
+            </div>
+
+            <!-- 中央：メインのなぞり書きエリア＆ツールバー -->
+            <div class="practice-workspace">
+                
+                <!-- 大きな正方形なぞり書きキャンバス -->
+                <div class="canvas-column">
+                    <div class="canvas-top-bar">
+                        <div class="canvas-top-left">
+                            <span class="step-pill">
+                                <span id="currentStepNum">1</span> / <span id="totalStepNum">5</span> もじめ
+                            </span>
+                            <button id="speakBtn" class="btn-pop btn-speak" title="こえを きく">
+                                🔈 よみあげる
+                            </button>
+                        </div>
+                        <button id="guideModeBtn" class="btn-pop btn-guide">
+                            おてほん：うすい
+                        </button>
+                    </div>
+
+                    <!-- キャンバス外枠（ノート風） -->
+                    <div id="canvasContainer" class="canvas-container">
+                        <canvas id="drawCanvas" class="drawing-canvas"></canvas>
+                        
+                        <!-- できた！時のアニメーションスタンプオーバーレイ -->
+                        <div id="hanamaruOverlay" class="hidden hanamaru-overlay">
+                            <div class="animate-stamp">
+                                <svg viewBox="0 0 200 200" class="hanamaru-svg">
+                                    <path d="M100 15 C115 5, 135 15, 138 32 C155 30, 172 45, 168 62 C185 68, 192 88, 182 103 C192 118, 185 138, 168 144 C172 161, 155 176, 138 174 C135 191, 115 201, 100 191 C85 201, 65 191, 62 174 C45 176, 28 161, 32 144 C15 138, 8 118, 18 103 C8 88, 15 68, 32 62 C28 45, 45 30, 62 32 C65 15, 85 5, 100 15 Z" fill="#FFF1F2" stroke="#F43F5E" stroke-width="8" stroke-linejoin="round"/>
+                                    <circle cx="100" cy="103" r="56" fill="none" stroke="#F43F5E" stroke-width="6"/>
+                                    <text id="hanamaruTitleText" x="100" y="92" text-anchor="middle" fill="#E11D48" font-size="22" font-weight="900">じょうず！</text>
+                                    <text id="hanamaruScoreText" x="100" y="128" text-anchor="middle" fill="#E11D48" font-size="24" font-weight="900">100てん</text>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- キャンバス下のアクションボタン -->
+                    <div class="canvas-actions">
+                        <button id="prevCharBtn" class="btn-pop btn-nav">◀ まえ</button>
+                        <button id="completeCharBtn" class="btn-pop btn-complete">
+                            <span>できた！</span>
+                            <span>💮</span>
+                        </button>
+                        <button id="nextCharBtn" class="btn-pop btn-nav">つぎ ▶</button>
+                    </div>
+                </div>
+
+                <!-- ツールパネル -->
+                <div class="tool-panel">
+                    <div class="edit-btns">
+                        <button id="undoBtn" class="btn-pop btn-undo">
+                            <span class="btn-emoji">↩️</span>
+                            <span>1つ もどす</span>
+                        </button>
+                        <button id="clearCanvasBtn" class="btn-pop btn-clear-canvas">
+                            <span class="btn-emoji">🧹</span>
+                            <span>ぜんぶ けす</span>
+                        </button>
+                    </div>
+
+                    <div>
+                        <p class="tool-label">🎨 ペンの いろ</p>
+                        <div id="colorPalette" class="color-palette"></div>
+                    </div>
+
+                    <div>
+                        <p class="tool-label">🖍️ ペンの ふとさ</p>
+                        <div class="size-grid">
+                            <button data-size="0.032" class="pen-size-btn btn-pop">
+                                <span class="dot-sm"></span>
+                                <span>ほそい</span>
+                            </button>
+                            <button data-size="0.052" class="pen-size-btn btn-pop selected">
+                                <span class="dot-md"></span>
+                                <span>ふつう</span>
+                            </button>
+                            <button data-size="0.075" class="pen-size-btn btn-pop">
+                                <span class="dot-lg"></span>
+                                <span>ふとい</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="advice-box">
+                        💡 <b>ポイント：</b> まんなかの てんせん を よく みて、ゆっくり なぞって みよう！
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==========================================
+         モーダル: 5文字ぜんぶできた！ごほうび画面
+         ========================================== -->
+    <div id="rewardModal" class="hidden modal-backdrop">
+        <div class="modal-box animate-pop-in">
+            <div class="trophy-icon">🏆</div>
+            <h2 class="modal-title">たいへん よく できました！</h2>
+            <p class="modal-desc">
+                えらんだ <span id="rewardCountText">5</span>もじ を ぜんぶ れんしゅう したよ！
+            </p>
+
+            <div id="rewardGallery" class="reward-gallery"></div>
+
+            <div class="modal-actions">
+                <button id="retrySameBtn" class="btn-pop btn-retry">
+                    🔄 おなじ もじを もういちど
+                </button>
+                <button id="chooseNewBtn" class="btn-pop btn-choose-new">
+                    ✨ つぎの 5もじを えらぶ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- トーストメッセージ（alertの代わり） -->
+    <div id="toastMsg" class="toast-msg">メッセージ</div>
+
+    <script>
+        // ==========================================
+        // 1. データ定義（五十音・色・設定）
+        // ==========================================
+        const HIRAGANA_ROWS = [
+            { label: 'あ行', chars: ['あ', 'い', 'う', 'え', 'お'] },
+            { label: 'か行', chars: ['か', 'き', 'く', 'け', 'こ'] },
+            { label: 'さ行', chars: ['さ', 'し', 'す', 'せ', 'そ'] },
+            { label: 'た行', chars: ['た', 'ち', 'つ', 'て', 'と'] },
+            { label: 'な行', chars: ['な', 'に', 'ぬ', 'ね', 'の'] },
+            { label: 'は行', chars: ['は', 'ひ', 'ふ', 'へ', 'ほ'] },
+            { label: 'ま行', chars: ['ま', 'み', 'む', 'め', 'も'] },
+            { label: 'や行', chars: ['や', 'ゆ', 'よ'] },
+            { label: 'ら行', chars: ['ら', 'り', 'る', 'れ', 'ろ'] },
+            { label: 'わ行', chars: ['わ', 'を', 'ん'] }
+        ];
+
+        const ALL_HIRAGANA = HIRAGANA_ROWS.flatMap(r => r.chars);
+        const MAX_SELECT = 5;
+
+        const PEN_COLORS = [
+            { name: 'えんぴつ', hex: '#27272A' },
+            { name: 'あか', hex: '#EF4444' },
+            { name: 'あお', hex: '#3B82F6' },
+            { name: 'みどり', hex: '#10B981' },
+            { name: 'おれんじ', hex: '#F97316' },
+            { name: 'ぴんく', hex: '#EC4899' }
+        ];
+
+        const GUIDE_MODES = [
+            { label: 'おてほん：うすい', alpha: 0.22 },
+            { label: 'おてほん：こい', alpha: 0.45 },
+            { label: 'おてほん：なし', alpha: 0.0 }
+        ];
+
+        // ==========================================
+        // 2. アプリの状態管理
+        // ==========================================
+        const state = {
+            selectedChars: [],
+            masteredChars: new Set(),
+            practiceIndex: 0,
+            strokesByIndex: [],
+            completedByIndex: [],
+            penColor: PEN_COLORS[0].hex,
+            penSizeRatio: 0.052,
+            guideModeIndex: 0,
+            soundEnabled: true,
+            isDrawing: false,
+            currentStroke: null
+        };
+
+        try {
+            const saved = localStorage.getItem('hiragana_mastered_v1');
+            if (saved) {
+                JSON.parse(saved).forEach(ch => state.masteredChars.add(ch));
+            }
+        } catch (e) {
+            console.warn('記録の読み込みに失敗しました:', e);
+        }
+
+        function saveMastered() {
+            try {
+                localStorage.setItem('hiragana_mastered_v1', JSON.stringify(Array.from(state.masteredChars)));
+            } catch (e) {
+                console.warn('記録の保存に失敗しました:', e);
+            }
+        }
+
+        // ==========================================
+        // 3. 完全オフライン・サウンドエンジン (標準 Web Audio API)
+        // ==========================================
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    audioCtx = new AudioCtx();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        // 指定した周波数・開始遅延・長さでやさしい三角波を鳴らす
+        function playTone(freq, delaySec = 0, durationSec = 0.14, volume = 0.18) {
+            if (!state.soundEnabled) return;
+            try {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+
+                const now = ctx.currentTime + delaySec;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now);
+
+                // プチノイズを防ぐエンベロープ
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + durationSec + 0.02);
+            } catch (e) {
+                console.warn('Audio error:', e);
+            }
+        }
+
+        // 音階周波数マップ
+        const NOTE_FREQ = {
+            A3: 220.00, C4: 261.63, A4: 440.00,
+            C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99,
+            C6: 1046.50
+        };
+
+        function playPopSound(note = 'C5') {
+            playTone(NOTE_FREQ[note] || 523.25, 0, 0.12, 0.16);
+        }
+
+        function playRetrySound() {
+            playTone(NOTE_FREQ.E5, 0.00, 0.12, 0.15);
+            playTone(NOTE_FREQ.C5, 0.11, 0.18, 0.15);
+        }
+
+        function playSuccessSound() {
+            playTone(NOTE_FREQ.C5, 0.00, 0.14, 0.20);
+            playTone(NOTE_FREQ.E5, 0.10, 0.14, 0.20);
+            playTone(NOTE_FREQ.G5, 0.20, 0.16, 0.20);
+            playTone(NOTE_FREQ.C6, 0.31, 0.35, 0.22);
+        }
+
+        function playFanfareSound() {
+            const notes = [
+                { f: NOTE_FREQ.C5, t: 0.00, d: 0.14 },
+                { f: NOTE_FREQ.E5, t: 0.12, d: 0.14 },
+                { f: NOTE_FREQ.G5, t: 0.24, d: 0.14 },
+                { f: NOTE_FREQ.C6, t: 0.36, d: 0.20 },
+                { f: NOTE_FREQ.G5, t: 0.56, d: 0.14 },
+                { f: NOTE_FREQ.C6, t: 0.70, d: 0.45 }
+            ];
+            notes.forEach(n => playTone(n.f, n.t, n.d, 0.22));
+        }
+
+        // 音声読み上げ（オフライン対応：OS内蔵の日本語音声を利用）
+        function speakChar(text) {
+            if (!state.soundEnabled || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'ja-JP';
+                utter.rate = 0.85;
+                utter.pitch = 1.1;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {
+                console.warn('SpeechSynthesis error:', e);
+            }
+        }
+
+        // トースト表示（alertの代替）
+        let toastTimer = null;
+        function showToast(msg) {
+            toastMsg.textContent = msg;
+            toastMsg.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastMsg.classList.remove('show');
+            }, 2400);
+        }
+
+        // ==========================================
+        // 4. DOM要素の取得
+        // ==========================================
+        const selectScreen = document.getElementById('selectScreen');
+        const practiceScreen = document.getElementById('practiceScreen');
+        const backToSelectBtn = document.getElementById('backToSelectBtn');
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const soundIcon = document.getElementById('soundIcon');
+        const soundLabel = document.getElementById('soundLabel');
+
+        const selectedSlotsEl = document.getElementById('selectedSlots');
+        const selectedCountText = document.getElementById('selectedCountText');
+        const startPracticeBtn = document.getElementById('startPracticeBtn');
+        const random5Btn = document.getElementById('random5Btn');
+        const clearSelectionBtn = document.getElementById('clearSelectionBtn');
+        const rowPresetsEl = document.getElementById('rowPresets');
+        const hiraganaGridEl = document.getElementById('hiraganaGrid');
+        const masteredCountEl = document.getElementById('masteredCount');
+
+        const practiceTabsEl = document.getElementById('practiceTabs');
+        const currentStepNumEl = document.getElementById('currentStepNum');
+        const totalStepNumEl = document.getElementById('totalStepNum');
+        const speakBtn = document.getElementById('speakBtn');
+        const guideModeBtn = document.getElementById('guideModeBtn');
+        const canvasContainer = document.getElementById('canvasContainer');
+        const drawCanvas = document.getElementById('drawCanvas');
+        const ctx = drawCanvas.getContext('2d');
+        const hanamaruOverlay = document.getElementById('hanamaruOverlay');
+        const hanamaruTitleText = document.getElementById('hanamaruTitleText');
+        const hanamaruScoreText = document.getElementById('hanamaruScoreText');
+
+        const prevCharBtn = document.getElementById('prevCharBtn');
+        const nextCharBtn = document.getElementById('nextCharBtn');
+        const completeCharBtn = document.getElementById('completeCharBtn');
+        const undoBtn = document.getElementById('undoBtn');
+        const clearCanvasBtn = document.getElementById('clearCanvasBtn');
+        const colorPaletteEl = document.getElementById('colorPalette');
+        const penSizeBtns = document.querySelectorAll('.pen-size-btn');
+
+        const rewardModal = document.getElementById('rewardModal');
+        const rewardCountText = document.getElementById('rewardCountText');
+        const rewardGallery = document.getElementById('rewardGallery');
+        const retrySameBtn = document.getElementById('retrySameBtn');
+        const chooseNewBtn = document.getElementById('chooseNewBtn');
+        const toastMsg = document.getElementById('toastMsg');
+
+        // ==========================================
+        // 5. 文字選択画面のレンダリングとイベント
+        // ==========================================
+        function renderRowPresets() {
+            rowPresetsEl.innerHTML = '';
+            const presets = [
+                { label: 'あ〜お', chars: ['あ', 'い', 'う', 'え', 'お'] },
+                { label: 'か〜こ', chars: ['か', 'き', 'く', 'け', 'こ'] },
+                { label: 'さ〜そ', chars: ['さ', 'し', 'す', 'せ', 'そ'] },
+                { label: 'た〜と', chars: ['た', 'ち', 'つ', 'て', 'と'] },
+                { label: 'な〜の', chars: ['な', 'に', 'ぬ', 'ね', 'の'] },
+                { label: 'は〜ほ', chars: ['は', 'ひ', 'ふ', 'へ', 'ほ'] },
+                { label: 'ま〜も', chars: ['ま', 'み', 'む', 'め', 'も'] },
+                { label: 'ら〜ろ', chars: ['ら', 'り', 'る', 'れ', 'ろ'] },
+                { label: 'や・わ行', chars: ['や', 'ゆ', 'よ', 'わ', 'ん'] }
+            ];
+
+            presets.forEach(p => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-pop btn-preset';
+                btn.textContent = p.label;
+                btn.addEventListener('click', () => {
+                    state.selectedChars = [...p.chars];
+                    playPopSound('E5');
+                    updateSelectionUI();
+                });
+                rowPresetsEl.appendChild(btn);
+            });
+        }
+
+        function renderHiraganaGrid() {
+            hiraganaGridEl.innerHTML = '';
+            masteredCountEl.textContent = state.masteredChars.size;
+
+            HIRAGANA_ROWS.forEach(row => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'hiragana-row';
+
+                const label = document.createElement('div');
+                label.className = 'row-label';
+                label.textContent = row.label;
+                rowDiv.appendChild(label);
+
+                const charsDiv = document.createElement('div');
+                charsDiv.className = 'row-chars';
+
+                row.chars.forEach(ch => {
+                    const isSelected = state.selectedChars.includes(ch);
+                    const isMastered = state.masteredChars.has(ch);
+
+                    const btn = document.createElement('button');
+                    btn.dataset.char = ch;
+                    btn.className = `btn-pop font-kyokasho char-btn${isSelected ? ' selected' : ''}`;
+                    btn.textContent = ch;
+
+                    if (isMastered) {
+                        const star = document.createElement('span');
+                        star.className = 'star-badge';
+                        star.textContent = '⭐';
+                        btn.appendChild(star);
+                    }
+
+                    btn.addEventListener('click', () => toggleCharSelection(ch));
+                    charsDiv.appendChild(btn);
+                });
+
+                rowDiv.appendChild(charsDiv);
+                hiraganaGridEl.appendChild(rowDiv);
+            });
+        }
+
+        function toggleCharSelection(ch) {
+            const idx = state.selectedChars.indexOf(ch);
+            if (idx >= 0) {
+                state.selectedChars.splice(idx, 1);
+                playPopSound('C5');
+            } else {
+                if (state.selectedChars.length >= MAX_SELECT) {
+                    showToast('5もじ まで えらべるよ！ べつの もじを けしてね');
+                    playPopSound('A3');
+                    return;
+                }
+                state.selectedChars.push(ch);
+                playPopSound('E5');
+                speakChar(ch);
+            }
+            updateSelectionUI();
+        }
+
+        function updateSelectionUI() {
+            selectedCountText.textContent = state.selectedChars.length;
+            startPracticeBtn.disabled = state.selectedChars.length === 0;
+
+            selectedSlotsEl.innerHTML = '';
+            for (let i = 0; i < MAX_SELECT; i++) {
+                const ch = state.selectedChars[i];
+                const slot = document.createElement('button');
+                if (ch) {
+                    slot.className = 'btn-pop animate-pop-in font-kyokasho slot-item filled';
+                    slot.title = 'タップで はずす';
+                    slot.innerHTML = `<span>${ch}</span><span class="slot-remove-badge">×</span>`;
+                    slot.addEventListener('click', () => {
+                        state.selectedChars.splice(i, 1);
+                        playPopSound('C5');
+                        updateSelectionUI();
+                    });
+                } else {
+                    slot.className = 'slot-item empty';
+                    slot.textContent = i + 1;
+                    slot.disabled = true;
+                }
+                selectedSlotsEl.appendChild(slot);
+            }
+
+            renderHiraganaGrid();
+        }
+
+        random5Btn.addEventListener('click', () => {
+            const unmastered = ALL_HIRAGANA.filter(c => !state.masteredChars.has(c));
+            const pool = unmastered.length >= MAX_SELECT ? [...unmastered] : [...ALL_HIRAGANA];
+            const picked = [];
+            while (picked.length < MAX_SELECT && pool.length > 0) {
+                const r = Math.floor(Math.random() * pool.length);
+                picked.push(pool.splice(r, 1)[0]);
+            }
+            state.selectedChars = picked;
+            playPopSound('G5');
+            updateSelectionUI();
+        });
+
+        clearSelectionBtn.addEventListener('click', () => {
+            if (state.selectedChars.length === 0) return;
+            state.selectedChars = [];
+            playPopSound('C4');
+            updateSelectionUI();
+        });
+
+        // ==========================================
+        // 6. 練習画面の初期化と切り替え
+        // ==========================================
+        function startPractice() {
+            if (state.selectedChars.length === 0) return;
+            playPopSound('G5');
+
+            state.practiceIndex = 0;
+            state.strokesByIndex = state.selectedChars.map(() => []);
+            state.completedByIndex = state.selectedChars.map(() => false);
+
+            selectScreen.classList.add('hidden');
+            practiceScreen.classList.remove('hidden');
+            backToSelectBtn.classList.remove('hidden');
+
+            totalStepNumEl.textContent = state.selectedChars.length;
+            renderPracticeTabs();
+            resizeCanvas();
+            loadPracticeChar(0);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function goBackToSelect() {
+            playPopSound('C5');
+            practiceScreen.classList.add('hidden');
+            selectScreen.classList.remove('hidden');
+            backToSelectBtn.classList.add('hidden');
+            rewardModal.classList.add('hidden');
+            updateSelectionUI();
+        }
+
+        startPracticeBtn.addEventListener('click', startPractice);
+        backToSelectBtn.addEventListener('click', goBackToSelect);
+
+        function renderPracticeTabs() {
+            practiceTabsEl.innerHTML = '';
+            practiceTabsEl.style.gridTemplateColumns = `repeat(${state.selectedChars.length}, minmax(0, 1fr))`;
+
+            state.selectedChars.forEach((ch, idx) => {
+                const isCurrent = idx === state.practiceIndex;
+                const isDone = state.completedByIndex[idx];
+
+                const btn = document.createElement('button');
+                let cls = 'btn-pop font-kyokasho tab-btn';
+                if (isCurrent) cls += ' current';
+                else if (isDone) cls += ' done';
+                btn.className = cls;
+                btn.textContent = ch;
+
+                if (isDone) {
+                    const badge = document.createElement('span');
+                    badge.className = 'tab-badge';
+                    badge.textContent = '💮';
+                    btn.appendChild(badge);
+                }
+
+                btn.addEventListener('click', () => {
+                    playPopSound('E5');
+                    loadPracticeChar(idx);
+                });
+
+                practiceTabsEl.appendChild(btn);
+            });
+        }
+
+        function loadPracticeChar(idx) {
+            state.practiceIndex = idx;
+            currentStepNumEl.textContent = idx + 1;
+            prevCharBtn.disabled = idx === 0;
+            nextCharBtn.disabled = idx === state.selectedChars.length - 1;
+
+            hanamaruOverlay.classList.add('hidden');
+            renderPracticeTabs();
+            redrawCanvas();
+            speakChar(state.selectedChars[idx]);
+        }
+
+        prevCharBtn.addEventListener('click', () => {
+            if (state.practiceIndex > 0) {
+                playPopSound('D5');
+                loadPracticeChar(state.practiceIndex - 1);
+            }
+        });
+
+        nextCharBtn.addEventListener('click', () => {
+            if (state.practiceIndex < state.selectedChars.length - 1) {
+                playPopSound('F5');
+                loadPracticeChar(state.practiceIndex + 1);
+            }
+        });
+
+        speakBtn.addEventListener('click', () => {
+            speakChar(state.selectedChars[state.practiceIndex]);
+        });
+
+        guideModeBtn.addEventListener('click', () => {
+            state.guideModeIndex = (state.guideModeIndex + 1) % GUIDE_MODES.length;
+            guideModeBtn.textContent = GUIDE_MODES[state.guideModeIndex].label;
+            playPopSound('E5');
+            redrawCanvas();
+        });
+
+        // ==========================================
+        // 7. キャンバス描画ロジック（レスポンシブ＆高画質）
+        // ==========================================
+        function resizeCanvas() {
+            if (practiceScreen.classList.contains('hidden')) return;
+            const rect = canvasContainer.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const size = Math.floor(rect.width);
+            if (size <= 0) return;
+
+            drawCanvas.width = size * dpr;
+            drawCanvas.height = size * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            redrawCanvas();
+        }
+
+        function renderCharToContext(targetCtx, width, height, char, strokes, guideAlpha, showGrid = true) {
+            targetCtx.clearRect(0, 0, width, height);
+
+            // 白背景
+            targetCtx.fillStyle = '#FFFFFF';
+            targetCtx.fillRect(0, 0, width, height);
+
+            // 小学校のノート風の十字リーダー線（点線）
+            if (showGrid) {
+                targetCtx.save();
+                targetCtx.strokeStyle = '#93C5FD';
+                targetCtx.lineWidth = Math.max(1.5, width * 0.005);
+                targetCtx.setLineDash([width * 0.025, width * 0.02]);
+
+                targetCtx.beginPath();
+                targetCtx.moveTo(width / 2, width * 0.04);
+                targetCtx.lineTo(width / 2, height - width * 0.04);
+                targetCtx.stroke();
+
+                targetCtx.beginPath();
+                targetCtx.moveTo(width * 0.04, height / 2);
+                targetCtx.lineTo(width - width * 0.04, height / 2);
+                targetCtx.stroke();
+                targetCtx.restore();
+            }
+
+            // お手本文字の描画（OS標準の教科書体・丸ゴシックを利用）
+            if (guideAlpha > 0 && char) {
+                targetCtx.save();
+                targetCtx.fillStyle = `rgba(30, 41, 59, ${guideAlpha})`;
+                const fontSize = width * 0.74;
+                targetCtx.font = `600 ${fontSize}px 'UD デジタル 教科書体 N-R', 'UD Digi Kyokasho N-R', 'Klee', 'YuKyokasho', 'Hiragino Maru Gothic ProN', 'Yu Mincho', serif`;
+                targetCtx.textAlign = 'center';
+                targetCtx.textBaseline = 'middle';
+                targetCtx.fillText(char, width / 2, height * 0.52);
+                targetCtx.restore();
+            }
+
+            // ユーザーの書いたストロークを描画
+            if (strokes && strokes.length > 0) {
+                targetCtx.save();
+                targetCtx.lineCap = 'round';
+                targetCtx.lineJoin = 'round';
+
+                strokes.forEach(stroke => {
+                    if (stroke.points.length === 0) return;
+                    targetCtx.strokeStyle = stroke.color;
+                    targetCtx.fillStyle = stroke.color;
+                    const lineWidth = Math.max(2, stroke.sizeRatio * width);
+                    targetCtx.lineWidth = lineWidth;
+
+                    if (stroke.points.length === 1) {
+                        const pt = stroke.points[0];
+                        targetCtx.beginPath();
+                        targetCtx.arc(pt.x * width, pt.y * height, lineWidth / 2, 0, Math.PI * 2);
+                        targetCtx.fill();
+                    } else {
+                        targetCtx.beginPath();
+                        targetCtx.moveTo(stroke.points[0].x * width, stroke.points[0].y * height);
+                        for (let i = 1; i < stroke.points.length - 1; i++) {
+                            const curr = stroke.points[i];
+                            const next = stroke.points[i + 1];
+                            const midX = ((curr.x + next.x) / 2) * width;
+                            const midY = ((curr.y + next.y) / 2) * height;
+                            targetCtx.quadraticCurveTo(curr.x * width, curr.y * height, midX, midY);
+                        }
+                        const last = stroke.points[stroke.points.length - 1];
+                        targetCtx.lineTo(last.x * width, last.y * height);
+                        targetCtx.stroke();
+                    }
+                });
+                targetCtx.restore();
+            }
+        }
+
+        function redrawCanvas() {
+            const rect = canvasContainer.getBoundingClientRect();
+            const size = Math.floor(rect.width);
+            if (size <= 0) return;
+
+            const char = state.selectedChars[state.practiceIndex];
+            const strokes = state.strokesByIndex[state.practiceIndex] || [];
+            const guideAlpha = GUIDE_MODES[state.guideModeIndex].alpha;
+
+            renderCharToContext(ctx, size, size, char, strokes, guideAlpha, true);
+        }
+
+        function getNormalizedPoint(e) {
+            const rect = drawCanvas.getBoundingClientRect();
+            return {
+                x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+                y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+            };
+        }
+
+        drawCanvas.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            getAudioContext();
+            drawCanvas.setPointerCapture(e.pointerId);
+            state.isDrawing = true;
+
+            const pt = getNormalizedPoint(e);
+            state.currentStroke = {
+                color: state.penColor,
+                sizeRatio: state.penSizeRatio,
+                points: [pt]
+            };
+            state.strokesByIndex[state.practiceIndex].push(state.currentStroke);
+            redrawCanvas();
+        });
+
+        drawCanvas.addEventListener('pointermove', (e) => {
+            if (!state.isDrawing || !state.currentStroke) return;
+            e.preventDefault();
+            const pt = getNormalizedPoint(e);
+            const pts = state.currentStroke.points;
+            const last = pts[pts.length - 1];
+
+            const dist = Math.hypot(pt.x - last.x, pt.y - last.y);
+            if (dist > 0.004) {
+                pts.push(pt);
+                redrawCanvas();
+            }
+        });
+
+        function endDrawing(e) {
+            if (!state.isDrawing) return;
+            state.isDrawing = false;
+            state.currentStroke = null;
+            if (e && e.pointerId !== undefined) {
+                try { drawCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+            }
+        }
+
+        drawCanvas.addEventListener('pointerup', endDrawing);
+        drawCanvas.addEventListener('pointercancel', endDrawing);
+
+        // ==========================================
+        // 8. ツールボタン（色・太さ・Undo・全消し）
+        // ==========================================
+        function renderColorPalette() {
+            colorPaletteEl.innerHTML = '';
+            PEN_COLORS.forEach(c => {
+                const isSelected = state.penColor === c.hex;
+                const btn = document.createElement('button');
+                btn.className = `btn-pop color-btn${isSelected ? ' selected' : ''}`;
+                btn.style.backgroundColor = c.hex;
+                btn.title = c.name;
+                if (isSelected) {
+                    btn.textContent = '✓';
+                }
+                btn.addEventListener('click', () => {
+                    state.penColor = c.hex;
+                    playPopSound('E5');
+                    renderColorPalette();
+                });
+                colorPaletteEl.appendChild(btn);
+            });
+        }
+
+        penSizeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.penSizeRatio = parseFloat(btn.dataset.size);
+                playPopSound('D5');
+                penSizeBtns.forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+            });
+        });
+
+        undoBtn.addEventListener('click', () => {
+            const strokes = state.strokesByIndex[state.practiceIndex];
+            if (strokes.length > 0) {
+                strokes.pop();
+                playPopSound('C5');
+                redrawCanvas();
+            }
+        });
+
+        clearCanvasBtn.addEventListener('click', () => {
+            const strokes = state.strokesByIndex[state.practiceIndex];
+            if (strokes.length > 0) {
+                state.strokesByIndex[state.practiceIndex] = [];
+                playPopSound('A4');
+                redrawCanvas();
+            }
+        });
+
+        // ==========================================
+        // 9. なぞり書き自動判定＆「できた！」ごほうび処理
+        // ==========================================
+        /**
+         * お手本とユーザーのストロークをオフスクリーンキャンバスで比較し、
+         * 「なぞり率（coverage）」と「正確率（precision）」から合否と点数を返す
+         */
+        function evaluateCharDrawing(char, strokes, isNoGuide = false) {
+            const evalSize = 120;
+            const fontSpec = `600 ${evalSize * 0.74}px 'UD デジタル 教科書体 N-R', 'UD Digi Kyokasho N-R', 'Klee', 'YuKyokasho', 'Hiragino Maru Gothic ProN', 'Yu Mincho', serif`;
+
+            // 1. お手本本体（なぞり率の基準）
+            const coreCanvas = document.createElement('canvas');
+            coreCanvas.width = evalSize;
+            coreCanvas.height = evalSize;
+            const coreCtx = coreCanvas.getContext('2d');
+            coreCtx.fillStyle = '#000000';
+            coreCtx.font = fontSpec;
+            coreCtx.textAlign = 'center';
+            coreCtx.textBaseline = 'middle';
+            coreCtx.fillText(char, evalSize / 2, evalSize * 0.52);
+
+            // 2. お手本の許容範囲マスク（はみ出し判定の基準：低学年向けに少し余裕を持たせる）
+            const safeCanvas = document.createElement('canvas');
+            safeCanvas.width = evalSize;
+            safeCanvas.height = evalSize;
+            const safeCtx = safeCanvas.getContext('2d');
+            safeCtx.fillStyle = '#000000';
+            safeCtx.strokeStyle = '#000000';
+            safeCtx.lineJoin = 'round';
+            safeCtx.lineCap = 'round';
+            safeCtx.lineWidth = evalSize * (isNoGuide ? 0.24 : 0.17);
+            safeCtx.font = fontSpec;
+            safeCtx.textAlign = 'center';
+            safeCtx.textBaseline = 'middle';
+            safeCtx.strokeText(char, evalSize / 2, evalSize * 0.52);
+            safeCtx.fillText(char, evalSize / 2, evalSize * 0.52);
+
+            // 3. ユーザーが書いた線（細いペンでも不利にならないよう最低太さを補正）
+            const userCanvas = document.createElement('canvas');
+            userCanvas.width = evalSize;
+            userCanvas.height = evalSize;
+            const userCtx = userCanvas.getContext('2d');
+            userCtx.lineCap = 'round';
+            userCtx.lineJoin = 'round';
+            userCtx.strokeStyle = '#000000';
+            userCtx.fillStyle = '#000000';
+
+            strokes.forEach(stroke => {
+                if (!stroke.points || stroke.points.length === 0) return;
+                const evalLineWidth = Math.max(stroke.sizeRatio * 1.35, 0.085) * evalSize;
+                userCtx.lineWidth = evalLineWidth;
+                if (stroke.points.length === 1) {
+                    const pt = stroke.points[0];
+                    userCtx.beginPath();
+                    userCtx.arc(pt.x * evalSize, pt.y * evalSize, evalLineWidth / 2, 0, Math.PI * 2);
+                    userCtx.fill();
+                } else {
+                    userCtx.beginPath();
+                    userCtx.moveTo(stroke.points[0].x * evalSize, stroke.points[0].y * evalSize);
+                    for (let i = 1; i < stroke.points.length - 1; i++) {
+                        const curr = stroke.points[i];
+                        const next = stroke.points[i + 1];
+                        userCtx.quadraticCurveTo(
+                            curr.x * evalSize, curr.y * evalSize,
+                            ((curr.x + next.x) / 2) * evalSize, ((curr.y + next.y) / 2) * evalSize
+                        );
+                    }
+                    const last = stroke.points[stroke.points.length - 1];
+                    userCtx.lineTo(last.x * evalSize, last.y * evalSize);
+                    userCtx.stroke();
+                }
+            });
+
+            // 4. ピクセル比較
+            const coreData = coreCtx.getImageData(0, 0, evalSize, evalSize).data;
+            const safeData = safeCtx.getImageData(0, 0, evalSize, evalSize).data;
+            const userData = userCtx.getImageData(0, 0, evalSize, evalSize).data;
+
+            let corePixels = 0;
+            let coveredCorePixels = 0;
+            let userPixels = 0;
+            let userInsideSafePixels = 0;
+
+            for (let i = 3; i < coreData.length; i += 4) {
+                const isCore = coreData[i] > 40;
+                const isSafe = safeData[i] > 40;
+                const isUser = userData[i] > 40;
+
+                if (isCore) {
+                    corePixels++;
+                    if (isUser) coveredCorePixels++;
+                }
+                if (isUser) {
+                    userPixels++;
+                    if (isSafe) userInsideSafePixels++;
+                }
+            }
+
+            const coverage = corePixels > 0 ? coveredCorePixels / corePixels : 0;
+            const precision = userPixels > 0 ? userInsideSafePixels / userPixels : 0;
+
+            // 合格ライン（お手本「なし」のときは少しやさしめに判定）
+            const minCoverage = isNoGuide ? 0.45 : 0.60;
+            const minPrecision = isNoGuide ? 0.50 : 0.62;
+            const passed = coverage >= minCoverage && precision >= minPrecision;
+
+            // 分かりやすい100点満点スコアを算出
+            const rawScore = Math.round((coverage * 0.55 + precision * 0.45) * 105);
+            const score = Math.max(0, Math.min(100, rawScore));
+
+            let reason = 'ok';
+            if (!passed) {
+                if (precision < minPrecision && coverage >= minCoverage) {
+                    reason = 'outside';
+                } else if (coverage < minCoverage && precision >= minPrecision) {
+                    reason = 'incomplete';
+                } else {
+                    reason = coverage < precision ? 'incomplete' : 'outside';
+                }
+            }
+
+            return { passed, score, coverage, precision, reason };
+        }
+
+        completeCharBtn.addEventListener('click', () => {
+            const strokes = state.strokesByIndex[state.practiceIndex];
+            if (strokes.length === 0) {
+                showToast('まずは ゆびや マウスで かいてみよう！✏️');
+                playPopSound('A3');
+                return;
+            }
+
+            const currentChar = state.selectedChars[state.practiceIndex];
+            const isNoGuide = GUIDE_MODES[state.guideModeIndex].alpha === 0;
+            const result = evaluateCharDrawing(currentChar, strokes, isNoGuide);
+
+            if (!result.passed) {
+                playRetrySound();
+                if (result.reason === 'incomplete') {
+                    showToast(`おしい！（${result.score}てん） まだ かけていない ところが あるよ！✏️`);
+                } else {
+                    showToast(`おしい！（${result.score}てん） おてほんの せんを ゆっくり なぞってね！✏️`);
+                }
+                return;
+            }
+
+            state.completedByIndex[state.practiceIndex] = true;
+            state.masteredChars.add(currentChar);
+            saveMastered();
+
+            hanamaruTitleText.textContent = result.score >= 90 ? 'すごい！' : 'じょうず！';
+            hanamaruScoreText.textContent = `${result.score}てん`;
+            hanamaruOverlay.classList.remove('hidden');
+            playSuccessSound();
+            renderPracticeTabs();
+
+            setTimeout(() => {
+                hanamaruOverlay.classList.add('hidden');
+
+                const allDone = state.completedByIndex.every(Boolean);
+                if (allDone) {
+                    showRewardModal();
+                } else {
+                    let nextIdx = state.completedByIndex.findIndex((done, i) => !done && i > state.practiceIndex);
+                    if (nextIdx === -1) {
+                        nextIdx = state.completedByIndex.findIndex(done => !done);
+                    }
+                    if (nextIdx !== -1) {
+                        loadPracticeChar(nextIdx);
+                    }
+                }
+            }, 1250);
+        });
+
+        function showRewardModal() {
+            playFanfareSound();
+            spawnConfetti();
+
+            rewardCountText.textContent = state.selectedChars.length;
+            rewardGallery.innerHTML = '';
+
+            state.selectedChars.forEach((ch, idx) => {
+                const card = document.createElement('div');
+                card.className = 'reward-card';
+
+                const miniCanvas = document.createElement('canvas');
+                const size = 160;
+                miniCanvas.width = size;
+                miniCanvas.height = size;
+                miniCanvas.className = 'reward-mini-canvas';
+
+                const mCtx = miniCanvas.getContext('2d');
+                renderCharToContext(mCtx, size, size, ch, state.strokesByIndex[idx], 0.12, true);
+
+                const label = document.createElement('div');
+                label.className = 'reward-char-label';
+                label.innerHTML = `<span>${ch}</span><span>💮</span>`;
+
+                card.appendChild(miniCanvas);
+                card.appendChild(label);
+                rewardGallery.appendChild(card);
+            });
+
+            rewardModal.classList.remove('hidden');
+        }
+
+        function spawnConfetti() {
+            const colors = ['#F43F5E', '#F59E0B', '#10B981', '#3B82F6', '#A855F7', '#EC4899'];
+            for (let i = 0; i < 45; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = Math.random() * 100 + 'vw';
+                piece.style.width = (Math.random() * 8 + 7) + 'px';
+                piece.style.height = (Math.random() * 12 + 8) + 'px';
+                piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                piece.style.animationDuration = (Math.random() * 1.8 + 1.8) + 's';
+                piece.style.animationDelay = (Math.random() * 0.6) + 's';
+                document.body.appendChild(piece);
+
+                setTimeout(() => piece.remove(), 4200);
+            }
+        }
+
+        retrySameBtn.addEventListener('click', () => {
+            rewardModal.classList.add('hidden');
+            startPractice();
+        });
+
+        chooseNewBtn.addEventListener('click', () => {
+            state.selectedChars = [];
+            goBackToSelect();
+        });
+
+        soundToggleBtn.addEventListener('click', () => {
+            state.soundEnabled = !state.soundEnabled;
+            soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+            soundLabel.textContent = state.soundEnabled ? 'おと あり' : 'おと なし';
+            if (state.soundEnabled) playPopSound('G5');
+        });
+
+        // ==========================================
+        // 10. 初期化・リサイズイベント
+        // ==========================================
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+        });
+
+        window.onload = function () {
+            renderRowPresets();
+            renderColorPalette();
+            state.selectedChars = ['あ', 'い', 'う', 'え', 'お'];
+            updateSelectionUI();
+        };
+    </script>
+</body>
+</html>
